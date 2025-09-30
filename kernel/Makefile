@@ -10,7 +10,7 @@ KERNEL_ELF = kernel.elf
 KERNEL_BIN = kernel.bin
 
 # 源码文件 (需要根据你的实际项目结构调整)
-SRCS = entry.S start.c uart.c  # 添加你的其他 .c 和 .S 文件
+SRCS = entry.S start.c uart.c  console.c printf.c ansi.c number.c# 添加你的其他 .c 和 .S 文件
 OBJS = $(SRCS:.c=.o)
 OBJS := $(OBJS:.S=.o)
 
