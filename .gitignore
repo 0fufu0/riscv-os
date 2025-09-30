@@ -1,0 +1,56 @@
+# 忽略所有编译生成的 object 文件
+*.o
+*.a
+*.ko
+
+# 忽略链接器和可执行文件
+*.elf
+*.bin
+*.img
+*.iso
+
+# 忽略汇编器列表文件（如果你的 .asm 是生成的）
+*.asm
+*.lst
+
+# 忽略符号表文件
+*.sym
+*.map
+
+# 忽略编译过程中产生的临时文件
+*.tmp
+*.temp
+
+# 忽略依赖文件（由 gcc -M 生成）
+*.d
+*.depend
+
+# 忽略编辑器备份文件
+*~
+*.swp
+*.swo
+
+# 忽略 IDE/编辑器目录（如 VSCode, Vim）
+.vscode/
+.idea/
+*.swp
+
+# 忽略构建输出目录（常见的目录名）
+build/
+bin/
+obj/
+dist/
+target/
+out/
+
+# 忽略日志文件
+*.log
+
+# 但确保不忽略源代码文件（重要！）
+!*.c
+!*.h
+!*.S
+!*.lds
+!Makefile
+!README.md
+!*.txt
