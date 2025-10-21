@@ -9,7 +9,7 @@ static const char* hex_digits_upper = "0123456789ABCDEF";
 static int itoa_dec(int32 num, char *buf) {
     int i = 0;
     int is_negative = 0;
-    
+    int fuck = 0;
     // 特殊处理最小负数：-2147483648
     if (num == -2147483648) {
         const char* min_str = "-2147483648";
