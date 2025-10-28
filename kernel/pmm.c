@@ -14,7 +14,7 @@ struct pmm_info pmm;
 
 // 初始化物理内存管理器
 void pmm_init(void)
-{
+{ 
     initlock(&pmm.lock, "pmm");
     
     // 计算可用物理内存范围
@@ -28,7 +28,6 @@ void pmm_init(void)
     uint64 bitmap_size = (pmm.total_pages + 7) / 8;
     pmm.page_allocated = (uint8*)start;
     start += PGROUNDUP(bitmap_size);
-    
     // 构建空闲链表
     pmm.freelist = 0;
     freerange((void*)start, (void*)end_mem);
@@ -40,6 +39,7 @@ void pmm_init(void)
 void freerange(void *vstart, void *vend)
 {
     char *p = (char*)PGROUNDUP((uint64)vstart);
+    //printf("freerange: %p to %p, first page: %p\n", vstart, vend, p);
     for(; p + PAGE_SIZE <= (char*)vend; p += PAGE_SIZE) {
         free_page(p);
     }

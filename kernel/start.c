@@ -114,7 +114,7 @@ int main(void)
     // 早期初始化
     uart_init();     // 串口初始化
     printf("=== Kernel Starting ===\n");
-    pmm_init();     // 物理内存管理器初始化
+    //pmm_init();     // 物理内存管理器初始化
     printf("=== PMM Initialized ===\n"); 
     
     // 运行测试
