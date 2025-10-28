@@ -10,7 +10,7 @@ KERNEL_ELF = kernel.elf
 KERNEL_BIN = kernel.bin
 
 # 源码文件 (需要根据你的实际项目结构调整)
-SRCS = start.S main.c uart.c trap.c # 添加你的其他 .c 和 .S 文件
+SRCS = start.S uart.c trap.c start.c vm.c test_mem.c spinlock.c pmm.c # 添加你的其他 .c 和 .S 文件
 OBJS = $(SRCS:.c=.o)
 OBJS := $(OBJS:.S=.o)
 

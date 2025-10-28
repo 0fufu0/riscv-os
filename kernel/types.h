@@ -16,7 +16,9 @@ typedef int32 ssize_t;
 
 typedef uint32 uintptr_t;
 typedef int32 intptr_t;
+typedef int pid_t;
 
+typedef int bool;
 #define NULL ((void*)0)
 #define true 1
 #define false 0

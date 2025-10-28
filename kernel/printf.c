@@ -2,6 +2,9 @@
 #include "stdarg.h"
 #include "console.h"
 #include "number.h"
+void print_int(int num);
+void print_uint(unsigned int num, int base, int uppercase);
+void print_pointer(uintptr_t ptr);
 
 // 简单的格式化输出实现
 int vprintf(const char *fmt, va_list ap) {

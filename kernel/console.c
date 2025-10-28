@@ -1,5 +1,7 @@
 #include "types.h"
 #include "uart.h"
+#include "defs.h"
+#include "param.h"
 
 // 简单的控制台输出
 void console_putc(char c) {
@@ -45,5 +47,32 @@ void console_readline(char *buf, int max_len) {
             buf[pos++] = c;
             console_putc(c);
         }
+    }
+}
+
+// 控制台输出（带颜色支持）
+void cprintf(const char* fmt, ...) {
+    // 这里需要实现：
+    // 1. 变参解析 (va_list)
+    // 2. 格式化字符串处理
+    // 3. 字符输出到控制台设备
+    
+    // 简化实现示例：
+    volatile unsigned int* uart_tx = (unsigned int*)0x10000000; // UART地址
+    const char* p = fmt;
+    
+    while (*p) {
+        *uart_tx = *p++; // 输出字符到UART
+    }
+}
+
+// 内核恐慌处理
+void panic(const char* s) {
+    cprintf("kernel panic: %s\n", s);
+    
+    // 禁用中断并进入无限循环
+    asm volatile("csrc sstatus, %0" : : "r"(0x8)); // 清除SIE位
+    for(;;) {
+        asm volatile("wfi"); // 等待中断
     }
 }

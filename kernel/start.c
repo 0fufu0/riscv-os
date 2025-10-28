@@ -12,7 +12,7 @@ void start() {
     while (1) {} // 死循环防止重启
 }*/
 
-//实验二
+/*实验二
 // kernel/main.c
 #include "types.h"
 #include "uart.h"
@@ -98,5 +98,34 @@ void kernel_main(void) {
         console_readline(input, sizeof(input));
         printf("You entered: %s\n", input);
         printf("> ");
+    }
+}*/
+
+//实验三
+#include "types.h"
+#include "uart.h"
+#include "printf.h"
+#include "ansi.h"
+#include "pmm.h"
+#include "test_mem.h"
+
+int main(void)
+{
+    // 早期初始化
+    uart_init();     // 串口初始化
+    printf("=== Kernel Starting ===\n");
+    pmm_init();     // 物理内存管理器初始化
+    printf("=== PMM Initialized ===\n"); 
+    
+    // 运行测试
+    test_physical_memory();
+    test_pagetable(); 
+    test_virtual_memory();
+    
+    printf("All memory management tests passed!\n");
+    
+    // 进入主循环
+    for(;;) {
+        asm volatile("wfi"); // 等待中断
     }
 }

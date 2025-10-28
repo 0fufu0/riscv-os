@@ -8,6 +8,7 @@ SECTIONS {
         *(.text .text.*)
         . = ALIGN(0x1000);
         _etext = .;
+        etext = .;
     }
     .rodata : {
         KEEP(*(.rodata .rodata.*))  /* 强制保留 */
@@ -21,6 +22,7 @@ SECTIONS {
         _bss_start = .;
         *(.bss .bss.*)
         _end = .;
+        end = .;
     }
     . = ALIGN(0x1000);
     stack_bottom = .;

@@ -27,6 +27,6 @@ bss_done:
     # 5. 跳转至C主函数
     #  实验一：call start
     # 实验二
-    call kernel_main
+    call main
 spin:
     j spin                  # 主函数返回则死循环
