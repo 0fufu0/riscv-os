@@ -217,6 +217,23 @@ void test_syscall_system(void)
     cprintf("\nTest: Basic syscall framework loaded\n");
     cprintf("  SUCCESS: System call module compiled and linked\n");
     
+    // 注意：以下测试需要在进程上下文中运行
+    // 在没有用户进程的情况下，这些测试会被跳过
+    struct proc *p = myproc();
+    if (p == 0) {
+        cprintf("\n[INFO] No user process context, skipping process-specific tests\n");
+        cprintf("[INFO] These tests will run when user programs are executed\n");
+    } else {
+        cprintf("\n[INFO] Running syscall tests in process context...\n");
+        test_syscall_getpid();
+        test_syscall_argint();
+        test_syscall_argaddr();
+        test_syscall_copy();
+        test_syscall_dispatcher();
+        test_syscall_invalid();
+        test_syscall_uptime();
+    }
+    
     cprintf("\n========================================\n");
     cprintf("  SYSCALL TESTS COMPLETED\n");
     cprintf("========================================\n");

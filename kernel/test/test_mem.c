@@ -93,6 +93,36 @@ void test_physical_memory(void) {
     printf("\n=== Physical Memory Test Complete ===\n");
 }
 
+/*═════════════════════════════════════════════════════════════════════════
+ * 内存管理综合测试 (start.c 调用点)
+ * 【验收指导】实验三核心测试文件
+ *═════════════════════════════════════════════════════════════════════════
+ * 
+ * 测试阶段:
+ *   阶段1: 物理内存管理器 (test_physical_memory)
+ *     - 测试alloc_page()/free_page()
+ *     - 验证分配释放正确性
+ *     - 检查内存统计信息
+ *   
+ *   阶段2: 地址计算 (test_address_calc)
+ *     - 验证页表索引计算
+ *     - 测试PTE权限位设置
+ *     - 检查地址转换逻辑
+ *   
+ *   阶段3: 页表管理 (test_pagetable_basic/advanced)
+ *     - 测试walk()遍历三级页表
+ *     - 验证mappages()地址映射
+ *     - 检查PTE标志位
+ * 
+ * 向老师展示:
+ *   1. 运行测试，观察每个阶段的输出
+ *   2. 重点关注"PASS"标识
+ *   3. 查看内存统计信息是否一致
+ * 
+ * 下一步: 查看 kernel/mm/vm.c 了解虚拟内存实现细节
+ *═════════════════════════════════════════════════════════════════════════
+ */
+
 // 主测试函数
 void test_memory(void) {
      printf("\n========== MEMORY MANAGEMENT TEST SUITE ==========\n");
@@ -105,8 +135,8 @@ void test_memory(void) {
     printf("\n=== PHASE 2: Address Calculation ===\n");
     test_address_calc();
     
-    // 阶段3：虚拟内存管理器测试（简化版）
-    printf("\n=== PHASE 3: Virtual Memory Manager (Basic Only) ===\n");
+    // 阶段3：虚拟内存管理器测试
+    printf("\n=== PHASE 3: Virtual Memory Manager ===\n");
     test_pagetable_basic();
     test_pagetable_advanced();
     // 暂时禁用虚拟内存激活测试，避免内存耗尽

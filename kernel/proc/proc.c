@@ -19,6 +19,14 @@ static struct spinlock pid_lock;
 // 初始化进程表
 void proc_init(void) {
     struct proc *p;
+    struct cpu *c;
+    
+    // 初始化CPU结构
+    for(c = cpus; c < &cpus[NCPU]; c++) {
+        c->proc = 0;           // 没有运行中的进程
+        c->noff = 0;           // 中断计数器
+        c->intena = 0;         // 中断使能状态
+    }
     
     // 初始化pid锁
     initlock(&pid_lock, "nextpid");

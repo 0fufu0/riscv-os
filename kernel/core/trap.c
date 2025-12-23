@@ -13,6 +13,7 @@
 #include "lib/printf.h"
 #include "proc.h"
 #include "syscall.h"
+#include "mm/memlayout.h"
 
 // 调试宏
 #define TRAP_DEBUG 0
@@ -26,6 +27,9 @@
 // 外部声明
 extern void kernelvec();  // 定义在kernelvec.S中
 extern void timervec();   // 机器模式时钟中断向量
+extern void uservec();    // 用户态trap入口（trampoline.S）
+extern void userret(uint64, uint64); // 返回用户态（trampoline.S）
+extern char trampoline[]; // trampoline页起始地址
 
 // 中断处理函数指针数组
 typedef void (*interrupt_handler_t)(void);
@@ -403,6 +407,17 @@ void usertrapret(void)
     // 关闭中断
     intr_off();
     
+    // 设置stvec指向trampoline中的uservec
+    // 计算uservec在trampoline页中的偏移
+    uint64 trampoline_uservec = TRAMPOLINE + ((uint64)uservec - (uint64)trampoline);
+    w_stvec(trampoline_uservec);
+    
+    // 准备trapframe中的值
+    p->trapframe->kernel_satp = r_satp();       // 内核页表
+    p->trapframe->kernel_sp = p->kstack + KSTACK_SIZE;  // 内核栈顶
+    p->trapframe->kernel_trap = (uint64)usertrap;  // trap处理函数
+    p->trapframe->kernel_hartid = r_tp();        // CPU ID
+    
     // 设置sstatus寄存器
     // SPP=0 (返回用户模式)
     // SPIE=1 (返回后开启中断)
@@ -414,17 +429,19 @@ void usertrapret(void)
     // 设置sepc为用户程序计数器
     w_sepc(p->trapframe->epc);
     
-    // 设置用户页表
+    // 设置sscratch指向trapframe，uservec需要使用它
+    w_sscratch((uint64)p->trapframe);
+    
+    // 准备用户页表
     uint64 satp = MAKE_SATP(p->pagetable);
     
-    // 准备trapframe中的值
-    p->trapframe->kernel_satp = r_satp();       // 内核页表
-    p->trapframe->kernel_sp = p->kstack + KSTACK_SIZE;  // 内核栈顶
-    p->trapframe->kernel_trap = (uint64)usertrap;  // trap处理函数
-    p->trapframe->kernel_hartid = r_tp();        // CPU ID
-    
-    // TODO: 跳转到用户态trampoline代码
-    // 目前简化处理，直接返回
     trap_debug("usertrapret: returning to user PID %d, epc=0x%lx\n", 
                p->pid, p->trapframe->epc);
+    
+    // 计算userret在trampoline页中的地址
+    uint64 trampoline_userret = TRAMPOLINE + ((uint64)userret - (uint64)trampoline);
+    
+    // 调用userret返回用户态
+    // userret不会返回，它会通过sret指令返回到用户态
+    ((void (*)(uint64, uint64))trampoline_userret)((uint64)p->trapframe, satp);
 }

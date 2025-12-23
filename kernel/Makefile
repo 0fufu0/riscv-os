@@ -14,6 +14,7 @@ KERNEL_BIN = kernel.bin
 SRCS = \
   arch/riscv/entry.S \
   arch/riscv/kernelvec.S \
+  arch/riscv/trampoline.S \
   core/start.c \
   core/trap.c \
   core/timer.c \
@@ -45,6 +46,7 @@ SRCS = \
   test/test_proc.c \
   test/test_proc_advanced.c \
   test/test_syscall.c \
+  test/test_syscall_advanced.c \
   test/test_fs.c \
   test/test_mem.c \
   test/test_address.c \

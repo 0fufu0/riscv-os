@@ -24,4 +24,14 @@ extern char end[];
 // 最大虚拟地址（Sv39方案）[citation:10]
 #define MAXVA (1L << (9 + 9 + 9 + 12 - 1)) // 0x3fffffffff
 
+// 用户空间地址布局
+#define TRAMPOLINE (MAXVA - PAGE_SIZE)        // trampoline页映射地址
+#define TRAPFRAME  (TRAMPOLINE - PAGE_SIZE)   // trapframe页映射地址
+#define USERTOP    TRAPFRAME                   // 用户空间顶部
+
+// 页大小
+#ifndef PAGE_SIZE
+#define PAGE_SIZE 4096
+#endif
+
 #endif // _MEMLAYOUT_H_

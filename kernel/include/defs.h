@@ -44,6 +44,11 @@ void debug_proc_table(void);
 void scheduler(void) __attribute__((noreturn));
 void yield(void);
 
+// Trap处理
+void trap_init(void);
+void usertrap(void);
+void usertrapret(void);
+
 // 外部符号声明
 extern char _start[];
 extern char _text[];
@@ -52,5 +57,6 @@ extern char _data[];
 extern char edata[];
 extern char _end[];
 extern char end[];
+extern char trampoline[];  // trampoline页起始地址
 
 #endif // _DEFS_H_

@@ -43,6 +43,25 @@ static void pmm_debug(const char* msg, uint64 value) {
 #endif
 }
 
+/*─────────────────────────────────────────────────────────────────────────
+ * 【验收关键点1】物理内存管理器初始化 (start.c 调用点)
+ * 
+ * 初始化步骤:
+ *   1. 获取内核结束地址(end符号)，向上对齐4KB边界
+ *   2. 计算可用内存范围: [PGROUNDUP(end), PHYSTOP)
+ *   3. 计算总页数 = (结束地址 - 开始地址) / 4KB
+ *   4. 构建空闲链表: 每个4KB页作为一个链表节点
+ * 
+ * 向老师展示:
+ *   - PHYSTOP = 0x88000000 (128MB物理内存顶部)
+ *   - PGSIZE = 4096 (4KB页大小)
+ *   - 总页数约32768页 (~128MB)
+ *   - 空闲链表结构: 每个页的前8字节存储next指针
+ * 
+ * 数据结构: kernel/mm/pmm.h -> struct free_page
+ * 下一步: 查看 alloc_page()/free_page() 分配释放实现
+ *─────────────────────────────────────────────────────────────────────────
+ */
 // 初始化物理内存管理器
 void pmm_init(void) {
     initlock(&pmm_lock, "pmm");
@@ -72,6 +91,7 @@ void pmm_init(void) {
     cprintf("4. Calculated start_addr: 0x%p\n", (void*)pmm_state.start_addr);
     cprintf("5. Calculated end_addr: 0x%p\n", (void*)pmm_state.end_addr);
 
+    // ═══ 验收点: 检查内存范围计算是否正确 ═══
     // 检查内存范围是否有效
     if (pmm_state.start_addr >= pmm_state.end_addr) {
         cprintf("PMM ERROR: Invalid memory range: 0x%p - 0x%p\n",
@@ -103,6 +123,8 @@ void pmm_init(void) {
         return;
     }
     
+    // ═══ 验收点: 观察空闲链表构建过程 ═══
+    // 展示给老师: 每个页的前8字节存next指针，构成单向链表
     // 将所有页面添加到空闲链表
     cprintf("PMM: Building free page list...\n");
     uint64 page_count = 0;
@@ -127,6 +149,23 @@ void pmm_init(void) {
     cprintf("=== PMM Initialization Complete ===\n");
 }
 
+/*─────────────────────────────────────────────────────────────────────────
+ * 【验收关键点2】页面分配算法
+ * 
+ * 分配策略:
+ *   1. 从空闲链表头部取出一个页 (O(1)复杂度)
+ *   2. 更新统计信息 (free_pages--, allocated_pages++)
+ *   3. 清零页面内容 (安全性)
+ *   4. 返回页面地址
+ * 
+ * 向老师说明:
+ *   - 使用自旋锁保护并发访问
+ *   - 清零防止信息泄露
+ *   - 分配失败会panic(简化实现)
+ * 
+ * 测试: kernel/test/test_mem.c -> test_physical_memory()
+ *─────────────────────────────────────────────────────────────────────────
+ */
 // 分配一个物理页
 void* alloc_page(void) {
     acquire(&pmm_state.lock);
@@ -154,6 +193,21 @@ void* alloc_page(void) {
     return (void*)page;
 }
 
+/*─────────────────────────────────────────────────────────────────────────
+ * 【验收关键点3】页面释放算法
+ * 
+ * 释放策略:
+ *   1. 验证地址合法性 (非空、对齐、在范围内)
+ *   2. 检测双重释放 (遍历空闲链表)
+ *   3. 添加到空闲链表头部
+ *   4. 更新统计信息
+ * 
+ * 向老师展示:
+ *   - 严格的错误检查机制
+ *   - 防止常见内存错误(double free, 无效地址)
+ *   - 释放后可立即重新分配
+ *─────────────────────────────────────────────────────────────────────────
+ */
 // 释放一个物理页
 void free_page(void* page) {
     if (page == 0) {

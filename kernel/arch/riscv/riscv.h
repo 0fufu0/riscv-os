@@ -130,6 +130,11 @@ r_tp(void) {
     return x;
 }
 
+static inline void
+w_tp(uint64 x) {
+    asm volatile("mv tp, %0" :: "r"(x));
+}
+
 // ==================== 中断相关CSR寄存器 ====================
 
 // sstatus - Supervisor Status Register
@@ -235,6 +240,21 @@ static inline void
 w_sepc(uint64 x)
 {
     asm volatile("csrw sepc, %0" :: "r"(x));
+}
+
+// sscratch - Supervisor Scratch Register
+static inline uint64
+r_sscratch()
+{
+    uint64 x;
+    asm volatile("csrr %0, sscratch" : "=r"(x));
+    return x;
+}
+
+static inline void
+w_sscratch(uint64 x)
+{
+    asm volatile("csrw sscratch, %0" :: "r"(x));
 }
 
 // 机器模式CSR寄存器
