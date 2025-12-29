@@ -16,6 +16,9 @@
 #include "mm/vm.h"
 #include "arch/riscv/riscv.h"
 
+// 外部函数声明
+int sys_write_new(void);  // 新的 sys_write 实现
+
 // 调试开关
 #define SYSCALL_DEBUG 0
 
@@ -342,18 +345,17 @@ void syscall(void)
     // 系统调用号存放在a7寄存器中
     num = p->trapframe->a7;
     
-    syscall_debug("PID %d: syscall %d (%s)\n", 
-                  p->pid, num, 
-                  (num > 0 && num < sizeof(syscall_names)/sizeof(syscall_names[0]) && syscall_names[num]) 
-                      ? syscall_names[num] : "unknown");
+    const char *name = (num > 0 && num < sizeof(syscall_names)/sizeof(syscall_names[0]) && syscall_names[num]) 
+                      ? syscall_names[num] : "unknown";
+    
+    cprintf("[SYSCALL] Dispatching syscall #%d (%s) for PID=%d\n", num, name, p->pid);
     
     // 检查系统调用号是否有效
     if (num > 0 && num < sizeof(syscalls)/sizeof(syscalls[0]) && syscalls[num]) {
         // 调用系统调用处理函数，返回值存放在a0寄存器
         p->trapframe->a0 = syscalls[num]();
         
-        syscall_debug("PID %d: syscall %s returned %d\n", 
-                      p->pid, syscall_names[num], (int)p->trapframe->a0);
+        cprintf("[SYSCALL] Syscall %s returned %d\n", name, (int)p->trapframe->a0);
     } else {
         // 无效的系统调用号
         cprintf("[SYSCALL] PID %d: unknown syscall %d\n", p->pid, num);

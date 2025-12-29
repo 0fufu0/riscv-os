@@ -1,6 +1,15 @@
 #ifndef _USER_H_
 #define _USER_H_
 
+// stat结构（前置声明，以便系统调用使用）
+struct stat {
+    int dev;     // 文件系统的磁盘设备号
+    unsigned int ino;    // inode号
+    short type;  // 文件类型
+    short nlink; // 硬链接数
+    unsigned long size; // 文件字节数
+};
+
 // 系统调用声明
 int fork(void);
 int exit(int status) __attribute__((noreturn));
@@ -40,15 +49,6 @@ void free(void *p);
 int atoi(const char *s);
 int memcmp(const void *s1, const void *s2, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
-
-// stat结构
-struct stat {
-    int dev;     // 文件系统的磁盘设备号
-    unsigned int ino;    // inode号
-    short type;  // 文件类型
-    short nlink; // 硬链接数
-    unsigned long size; // 文件字节数
-};
 
 // 文件类型
 #define T_DIR     1   // 目录

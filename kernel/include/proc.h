@@ -168,6 +168,7 @@ struct proc* find_proc(int pid);               // 根据PID查找进程
 void set_priority(int priority);               // 设置进程优先级
 int get_priority(void);                        // 获取进程优先级
 uint64 growproc(int n);                         // 调整进程内存大小
+int userinit(void);                            // 创建第一个用户进程
 
 // 调度相关函数
 void scheduler(void) __attribute__((noreturn)); // 调度器主循环

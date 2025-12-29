@@ -9,6 +9,31 @@ OBJDUMP := $(CROSS_COMPILE)objdump
 KERNEL_ELF = kernel.elf
 KERNEL_BIN = kernel.bin
 
+# ===================== 用户程序配置 =====================
+# 用户程序源文件
+USER_DIR = ../user
+USER_SRCS = $(USER_DIR)/hello.c \
+            $(USER_DIR)/init.c \
+            $(USER_DIR)/ulib.c \
+            $(USER_DIR)/umain.c \
+            $(USER_DIR)/printf.c \
+            $(USER_DIR)/usys.S
+
+# 用户程序编译选项
+USER_CFLAGS = -march=rv64imafdc -mabi=lp64d -mcmodel=medany
+USER_CFLAGS += -Wall -Wextra -O2 -fno-omit-frame-pointer -ggdb
+USER_CFLAGS += -ffreestanding -nostdlib -fno-pic -fno-stack-protector
+USER_CFLAGS += -I$(USER_DIR) -MD
+
+USER_LDFLAGS = -z max-page-size=4096 -nostdlib -static
+
+# 用户程序目标
+USER_PROGS = _hello _init
+
+# 用户程序对象文件
+USER_OBJS_hello = $(USER_DIR)/hello.o $(USER_DIR)/ulib.o $(USER_DIR)/umain.o $(USER_DIR)/printf.o $(USER_DIR)/usys.o
+USER_OBJS_init = $(USER_DIR)/init.o $(USER_DIR)/ulib.o $(USER_DIR)/umain.o $(USER_DIR)/printf.o $(USER_DIR)/usys.o
+
 # ===================== 关键修改1：适配模块化源文件路径 =====================
 # 按子目录分类列出所有源文件（对应模块化后的目录结构）
 SRCS = \
@@ -22,6 +47,7 @@ SRCS = \
   core/syscall.c \
   core/sysproc.c \
   core/sysfile.c \
+  core/sys_write_fix.c \
   core/sysmem.c \
   driver/uart.c \
   driver/console.c \
@@ -38,6 +64,7 @@ SRCS = \
   proc/swtch.S \
   proc/proc.c \
   proc/sched.c \
+  proc/initcode.S \
   fs/bio.c \
   fs/log.c \
   fs/fs.c \
@@ -95,6 +122,27 @@ $(KERNEL_ELF): $(OBJS) kernel.ld
 $(KERNEL_BIN): $(KERNEL_ELF)
 	$(OBJCOPY) -S -O binary $< $@
 
+# ===================== 用户程序编译规则 =====================
+# 编译用户C文件
+$(USER_DIR)/%.o: $(USER_DIR)/%.c
+	$(CC) $(USER_CFLAGS) -c -o $@ $<
+
+# 编译用户汇编文件
+$(USER_DIR)/%.o: $(USER_DIR)/%.S
+	$(CC) $(USER_CFLAGS) -c -o $@ $<
+
+# 链接hello用户程序
+_hello: $(USER_OBJS_hello) $(USER_DIR)/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(USER_DIR)/user.ld -o $@ $(USER_OBJS_hello)
+	$(OBJDUMP) -S $@ > hello.asm
+	$(OBJCOPY) -S -O binary $@ hello.bin
+
+# 链接init用户程序
+_init: $(USER_OBJS_init) $(USER_DIR)/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(USER_DIR)/user.ld -o $@ $(USER_OBJS_init)
+	$(OBJDUMP) -S $@ > init.asm
+	$(OBJCOPY) -S -O binary $@ init.bin
+
 # ===================== 关键修改3：适配子目录的编译规则 =====================
 # 编译 C 源文件（支持子目录，比如 core/start.c → core/start.o）
 %.o: %.c
@@ -133,6 +181,7 @@ qemu-debug: $(KERNEL_ELF)
 # 清理构建产物（包含所有子目录的 .o/.d 文件）
 clean:
 	rm -f $(KERNEL_ELF) $(KERNEL_BIN) kernel.asm kernel.sym
+	rm -f $(USER_PROGS) _hello _init hello.bin init.bin hello.asm init.asm
 	rm -rf arch/riscv/*.o arch/riscv/*.d  # 清理架构模块产物
 	rm -rf core/*.o core/*.d              # 清理核心模块产物
 	rm -rf driver/*.o driver/*.d          # 清理驱动模块产物
@@ -142,5 +191,6 @@ clean:
 	rm -rf proc/*.o proc/*.d              # 清理进程管理模块产物
 	rm -rf fs/*.o fs/*.d                  # 清理文件系统模块产物
 	rm -rf test/*.o test/*.d              # 清理测试模块产物
+	rm -rf $(USER_DIR)/*.o $(USER_DIR)/*.d  # 清理用户程序产物
 
 .PHONY: all clean qemu qemu-debug

@@ -298,7 +298,8 @@ void usertrap(void)
     // 判断trap原因
     if (scause == CAUSE_USER_ECALL) {
         // 系统调用
-        trap_debug("usertrap: syscall from PID %d\n", p->pid);
+        cprintf("[USERTRAP] Syscall from PID=%d, PC=0x%lx, a7=%d\n", 
+                p->pid, sepc, (int)p->trapframe->a7);
         
         // ecall指令会将PC保存到sepc，我们需要返回到下一条指令
         p->trapframe->epc += 4;
@@ -308,6 +309,9 @@ void usertrap(void)
         
         // 调用系统调用分发器
         syscall();
+        
+        cprintf("[USERTRAP] Syscall completed, return value: %d\n", 
+                (int)p->trapframe->a0);
         
     } else if ((scause & CAUSE_INTERRUPT) && (scause & 0xff) == IRQ_S_TIMER) {
         // 时钟中断
@@ -435,8 +439,8 @@ void usertrapret(void)
     // 准备用户页表
     uint64 satp = MAKE_SATP(p->pagetable);
     
-    trap_debug("usertrapret: returning to user PID %d, epc=0x%lx\n", 
-               p->pid, p->trapframe->epc);
+    cprintf("[USERTRAPRET] Returning to user PID=%d, PC=0x%lx\n", 
+            p->pid, p->trapframe->epc);
     
     // 计算userret在trampoline页中的地址
     uint64 trampoline_userret = TRAMPOLINE + ((uint64)userret - (uint64)trampoline);

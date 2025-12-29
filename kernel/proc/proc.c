@@ -5,8 +5,14 @@
 #include "lib/printf.h"
 #include "mm/pmm.h"
 #include "mm/vm.h"
+#include "mm/memlayout.h"
 #include "sync/spinlock.h"
 #include "arch/riscv/riscv.h"
+
+// 外部定义的用户初始程序（位于 proc/initcode.S）
+extern unsigned char initcode[];
+extern unsigned char initcode_end[];
+
 
 // 全局进程表和CPU表
 struct proc proc[NPROC];
@@ -188,7 +194,12 @@ static void forkret(void) {
     // 释放进程锁
     release(&p->lock);
     
-    // 如果进程有入口函数，执行它
+    // 如果是用户进程，返回用户态
+    if(p->pagetable != 0) {
+        usertrapret();  // 返回用户态，不会返回
+    }
+    
+    // 如果是内核线程且有入口函数，执行它
     if(p->trapframe && p->trapframe->epc) {
         void (*entry)(void) = (void (*)(void))p->trapframe->epc;
         entry();
@@ -574,6 +585,7 @@ void scheduler(void) {
     struct proc *p;
     struct cpu *c = mycpu();
     
+    cprintf("[SCHEDULER] Starting scheduler loop...\n");
     c->proc = 0;
     for(;;) {
         // 开启中断，允许设备中断
@@ -668,4 +680,123 @@ void debug_proc_table(void) {
         }
     }
     printf("\n");
+}
+
+// ==================== 用户进程初始化 ====================
+
+/**
+ * userinit - 创建第一个用户进程
+ * 这是系统中第一个运行在用户态的进程
+ */
+int userinit(void) {
+    struct proc *p;
+    uint64 init_sz;
+    
+    cprintf("\n[USERINIT] Creating first user process...\n");
+    
+    // 计算initcode大小
+    init_sz = (uint64)(initcode_end - initcode);
+    
+    // 分配进程结构
+    p = alloc_proc();
+    if(p == 0) {
+        cprintf("[USERINIT] ERROR: Failed to allocate process\n");
+        return -1;
+    }
+    
+    // 设置进程名
+    int i;
+    for(i = 0; i < sizeof(p->name)-1 && "initcode"[i]; i++) {
+        p->name[i] = "initcode"[i];
+    }
+    p->name[i] = '\0';
+    
+    // 创建用户页表
+    p->pagetable = create_pagetable();
+    if(p->pagetable == 0) {
+        cprintf("[USERINIT] ERROR: Failed to create pagetable\n");
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    
+    // 映射trampoline页（必须在最高页）
+    // trampoline 是代码段，需要对齐到页边界
+    uint64 trampoline_pa = PGROUNDDOWN((uint64)trampoline);
+    cprintf("[USERINIT] Trampoline symbol at 0x%lx, aligned PA=0x%lx\n", 
+            (uint64)trampoline, trampoline_pa);
+    
+    if(map_page(p->pagetable, TRAMPOLINE, trampoline_pa, PTE_R | PTE_X) != 0) {
+        cprintf("[USERINIT] ERROR: Failed to map trampoline\n");
+        destroy_pagetable(p->pagetable);
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    
+    // 映射trapframe页
+    if(map_page(p->pagetable, TRAPFRAME, (uint64)p->trapframe, PTE_R | PTE_W) != 0) {
+        cprintf("[USERINIT] ERROR: Failed to map trapframe\n");
+        destroy_pagetable(p->pagetable);
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    
+    // 为用户代码分配一页内存（VA=0x0000）
+    char *mem = (char*)alloc_page();
+    if(mem == 0) {
+        cprintf("[USERINIT] ERROR: Failed to allocate user memory\n");
+        destroy_pagetable(p->pagetable);
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    memset(mem, 0, PGSIZE);
+    
+    // 复制initcode到用户内存
+    if(init_sz > PGSIZE) {
+        cprintf("[USERINIT] ERROR: initcode too large (%lu bytes)\n", init_sz);
+        free_page(mem);
+        destroy_pagetable(p->pagetable);
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    memmove(mem, initcode, init_sz);
+    
+    // 映射用户代码页
+    if(map_page(p->pagetable, 0, (uint64)mem, PTE_R | PTE_W | PTE_X | PTE_U) != 0) {
+        cprintf("[USERINIT] ERROR: Failed to map user code page\n");
+        free_page(mem);
+        destroy_pagetable(p->pagetable);
+        free_proc(p);
+        release(&p->lock);
+        return -1;
+    }
+    
+    p->sz = PGSIZE;
+    
+    // 初始化trapframe
+    memset(p->trapframe, 0, sizeof(*p->trapframe));
+    p->trapframe->epc = 0;          // 用户代码从0x0开始
+    p->trapframe->sp = PGSIZE;      // 用户栈从页顶部开始
+    
+    // 设置上下文
+    p->context.ra = (uint64)forkret;
+    p->context.sp = p->kstack + KSTACK_SIZE;
+    
+    // 设置为可运行
+    p->state = RUNNABLE;
+    
+    int pid = p->pid;
+    release(&p->lock);
+    
+    cprintf("[USERINIT] Created user process PID=%d\n", pid);
+    cprintf("[USERINIT] - User code at VA=0x0, PA=0x%lx (size=%lu)\n", (uint64)mem, init_sz);
+    cprintf("[USERINIT] - Trampoline at VA=0x%lx\n", TRAMPOLINE);
+    cprintf("[USERINIT] - Trapframe at VA=0x%lx, PA=0x%lx\n", TRAPFRAME, (uint64)p->trapframe);
+    cprintf("[USERINIT] - User stack top at VA=0x%lx\n", (uint64)p->trapframe->sp);
+    
+    return pid;
 }

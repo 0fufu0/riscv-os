@@ -660,6 +660,18 @@ int main(void)
     test_syscall_advanced_all();  // 测试系统调用框架
     
     printf("\n");
+    printf("[阶段6] 创建用户进程并测试用户态系统调用...\n");
+    
+    // 创建第一个用户进程
+    int pid = userinit();
+    if(pid < 0) {
+        printf("ERROR: Failed to create user process\n");
+        while(1) {
+            asm volatile("wfi");
+        }
+    }
+    
+    printf("\n");
     printf("========================================\n");
     printf("  实验6完成！\n");
     printf("========================================\n");
@@ -669,15 +681,16 @@ int main(void)
     printf("  ✓ 系统调用框架（syscall.c）\n");
     printf("  ✓ 参数传递机制（argint, argaddr, argstr）\n");
     printf("  ✓ 用户内存访问（copyout, copyin）\n");
+    printf("  ✓ 用户态进程创建和系统调用执行\n");
     printf("\n");
     
-    // 保持系统运行
-    printf("系统继续运行，按Ctrl-A X退出QEMU...\n");
+    printf("========================================\n");
+    printf("  启动调度器，运行用户进程...\n");
+    printf("========================================\n");
     printf("\n");
     
-    while(1) {
-        asm volatile("wfi");
-    }
+    // 启动调度器（不会返回）
+    scheduler();
     
     return 0;
 }
